@@ -50,21 +50,5 @@
 - `Untitled Project/MyApp.swift`：App 入口與 SwiftData ModelContainer
 - `Untitled Project/AppStrings.xcstrings`：多國語言字串
 - `Untitled Project/Assets.xcassets`：顏色、App Icon 與圖片資產
-- `對話紀錄.md`：本專案開發討論與修改紀錄
 
-## 測試結果
-
-- Xcode Build 成功
-- 已測試新增學習時段並在 Dashboard 與學習日誌顯示
-- 已測試不同帳號的登入、登出與資料分離
-- 已測試自訂專注計時時間
-- 已確認每週目標的小時／分鐘輸入畫面
-
-## App Store 宣傳截圖
-
-上架時可使用 Xcode Simulator 截取以下畫面，製作至少三張宣傳截圖：
-
-1. Dashboard 與學習趨勢圖
-2. AI 教練對話頁面
-3. 學習日誌與每週目標頁面
 
