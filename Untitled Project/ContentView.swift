@@ -77,9 +77,9 @@ struct FocusTip: Tip {
     }
 }
 
-struct AICoachTip: Tip {
+struct AIAssistantTip: Tip {
     var title: Text {
-        Text(localizedAppText("Meet your AI coach", "認識你的 AI 教練", language: UserDefaults.standard.string(forKey: "appLanguage") ?? "zh-Hant"))
+        Text(localizedAppText("Meet your AI assistant", "認識你的 AI 小幫手", language: UserDefaults.standard.string(forKey: "appLanguage") ?? "zh-Hant"))
     }
 
     var message: Text? {
@@ -123,6 +123,11 @@ struct ContentView: View {
         }
         .environment(\.locale, Locale(identifier: appLanguage))
         .fontDesign(.rounded)
+        .onOpenURL { url in
+            guard url.scheme == "timetostudy", url.host == "focus-timer" else { return }
+            UserDefaults.standard.set(25, forKey: "focusTimerRequestedDuration")
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "focusTimerLaunchRequest")
+        }
     }
 }
 
@@ -140,43 +145,118 @@ struct LoginView: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [.forestGreen.opacity(0.18), .teal.opacity(0.12), .blue.opacity(0.08)],
+                colors: [
+                    Color(red: 0.03, green: 0.12, blue: 0.14),
+                    Color(red: 0.07, green: 0.28, blue: 0.22),
+                    Color(red: 0.15, green: 0.48, blue: 0.32)
+                ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
             .ignoresSafeArea()
 
+            Circle()
+                .fill(Color.mint.opacity(0.24))
+                .frame(width: 260)
+                .blur(radius: 12)
+                .offset(x: 150, y: -300)
+
+            Circle()
+                .fill(Color.teal.opacity(0.20))
+                .frame(width: 220)
+                .blur(radius: 18)
+                .offset(x: -170, y: 310)
+
             ScrollView {
-                VStack(spacing: 26) {
-                    Spacer(minLength: 40)
-
-                    Image(systemName: "tree.fill")
-                        .font(.system(size: 58, weight: .medium))
-                        .foregroundStyle(Color.forestGreen.gradient)
-                        .symbolRenderingMode(.hierarchical)
-                        .padding(18)
-                        .background(.white.opacity(0.72), in: Circle())
-                        .shadow(color: Color.forestGreen.opacity(0.18), radius: 18, y: 8)
-
-                    VStack(spacing: 8) {
-                        Text(localizedAppText("Time to Study", "該讀一下書了", language: appLanguage))
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .tracking(0.4)
-                            .foregroundStyle(Color.forestGreen.gradient)
-                        Text(localizedAppText("Grow one focused moment at a time.", "一次專注一個片刻，慢慢成長。", language: appLanguage))
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundStyle(.secondary)
-                    }
-
+                VStack(spacing: 22) {
                     VStack(spacing: 14) {
-                        TextField(localizedAppText("Email", "電子郵件", language: appLanguage), text: $email)
-                            .textContentType(.emailAddress)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .padding()
-                            .background(.background, in: RoundedRectangle(cornerRadius: 16))
+                        ZStack {
+                            Circle()
+                                .fill(.white.opacity(0.12))
+                                .frame(width: 92, height: 92)
+                                .overlay {
+                                    Circle()
+                                        .stroke(.white.opacity(0.30), lineWidth: 1)
+                                }
 
+                            Image(systemName: "tree.fill")
+                                .font(.system(size: 42, weight: .medium))
+                                .foregroundStyle(.white, Color.mint.opacity(0.75))
+                                .symbolRenderingMode(.hierarchical)
+                        }
+                        .shadow(color: .black.opacity(0.18), radius: 18, y: 10)
+
+                        VStack(spacing: 6) {
+                            Text(localizedAppText("Time to Study", "該讀一下書了", language: appLanguage))
+                                .font(.system(size: 34, weight: .bold, design: .rounded))
+                                .tracking(0.5)
+                                .foregroundStyle(.white)
+
+                            Text(localizedAppText("Grow one focused moment at a time.", "一次專注一個片刻，慢慢成長。", language: appLanguage))
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.72))
+                        }
+                    }
+                    .padding(.top, 34)
+
+                    VStack(alignment: .leading, spacing: 20) {
                         HStack {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(isCreatingAccount
+                                    ? localizedAppText("Create your space", "建立你的學習空間", language: appLanguage)
+                                    : localizedAppText("Welcome back", "歡迎回來", language: appLanguage))
+                                    .font(.title2.weight(.bold))
+
+                                Text(isCreatingAccount
+                                    ? localizedAppText("A small step starts a brighter routine.", "從一小步開始，讓學習變得更有節奏。", language: appLanguage)
+                                    : localizedAppText("Your next focused moment is waiting.", "下一個專注片刻正在等你。", language: appLanguage))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            Image(systemName: isCreatingAccount ? "sparkles" : "leaf.fill")
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(Color.forestGreen)
+                                .frame(width: 42, height: 42)
+                                .background(Color.forestGreen.opacity(0.10), in: Circle())
+                        }
+
+                        HStack(spacing: 4) {
+                            Text(localizedAppText("Email", "電子郵件", language: appLanguage))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text(localizedAppText("Required", "必填", language: appLanguage))
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+
+                        HStack(spacing: 12) {
+                            Image(systemName: "envelope.fill")
+                                .foregroundStyle(Color.forestGreen)
+                                .frame(width: 22)
+
+                            TextField(localizedAppText("you@example.com", "you@example.com", language: appLanguage), text: $email)
+                                .textContentType(.emailAddress)
+                                .keyboardType(.emailAddress)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(height: 56)
+                        .background(Color(.secondarySystemBackground).opacity(0.85), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(Color.forestGreen.opacity(0.12), lineWidth: 1)
+                        }
+
+                        HStack(spacing: 12) {
+                            Image(systemName: "lock.fill")
+                                .foregroundStyle(Color.forestGreen)
+                                .frame(width: 22)
+
                             Group {
                                 if showPassword {
                                     TextField(localizedAppText("Password", "密碼", language: appLanguage), text: $password)
@@ -186,68 +266,101 @@ struct LoginView: View {
                                         .textContentType(.oneTimeCode)
                                 }
                             }
+
                             Button {
                                 showPassword.toggle()
                             } label: {
-                                Image(systemName: showPassword ? "eye.slash" : "eye")
+                                Image(systemName: showPassword ? "eye.slash.fill" : "eye.fill")
                                     .foregroundStyle(.secondary)
+                                    .frame(width: 28, height: 28)
                             }
+                            .accessibilityLabel(localizedAppText("Show or hide password", "顯示或隱藏密碼", language: appLanguage))
                         }
-                        .padding()
-                        .background(.background, in: RoundedRectangle(cornerRadius: 16))
-                    }
+                        .padding(.horizontal, 16)
+                        .frame(height: 56)
+                        .background(Color(.secondarySystemBackground).opacity(0.85), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(Color.forestGreen.opacity(0.12), lineWidth: 1)
+                        }
 
-                    if !errorMessage.isEmpty {
-                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                        if !errorMessage.isEmpty {
+                            Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(.red)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
 
-                    Button {
-                        submitCredentials()
-                    } label: {
-                        Group {
-                            if isCreatingAccount {
-                                Text(localizedAppText("Create account", "建立帳號", language: appLanguage))
-                            } else {
-                                Text(localizedAppText("Sign in", "登入", language: appLanguage))
+                        Button {
+                            submitCredentials()
+                        } label: {
+                            HStack {
+                                Text(isCreatingAccount
+                                    ? localizedAppText("Create account", "建立帳號", language: appLanguage)
+                                    : localizedAppText("Sign in", "登入", language: appLanguage))
+                                    .font(.headline)
+                                Spacer()
+                                Image(systemName: "arrow.right")
+                                    .font(.headline.weight(.bold))
                             }
-                        }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 18)
                             .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .tint(Color.forestGreen)
-                    .shadow(color: Color.forestGreen.opacity(0.22), radius: 12, y: 6)
-                    .disabled(email.isEmpty || password.count < 6)
-
-                    Button {
-                        isCreatingAccount.toggle()
-                        errorMessage = ""
-                    } label: {
-                        Group {
-                            if isCreatingAccount {
-                                Text(localizedAppText("Already have an account? Sign in", "已經有帳號？登入", language: appLanguage))
-                            } else {
-                                Text(localizedAppText("Create a local account", "建立本機帳號", language: appLanguage))
-                            }
+                            .frame(height: 56)
+                            .background(Color.forestGreen.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
-                            .font(.footnote)
-                    }
+                        .shadow(color: Color.forestGreen.opacity(0.30), radius: 14, y: 8)
+                        .disabled(email.isEmpty || password.count < 6)
+                        .opacity(email.isEmpty || password.count < 6 ? 0.55 : 1)
 
-                    Text(localizedAppText("Local account mode: your credentials stay on this device.", "本機帳號模式：你的帳密只會保留在這台裝置。", language: appLanguage))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        Button {
+                            isCreatingAccount.toggle()
+                            errorMessage = ""
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text(isCreatingAccount
+                                    ? localizedAppText("Already have an account?", "已經有帳號？", language: appLanguage)
+                                    : localizedAppText("New here?", "第一次使用？", language: appLanguage))
+                                    .foregroundStyle(.secondary)
+
+                                Text(isCreatingAccount
+                                    ? localizedAppText("Sign in", "登入", language: appLanguage)
+                                    : localizedAppText("Create a local account", "建立本機帳號", language: appLanguage))
+                                    .fontWeight(.bold)
+                                    .foregroundStyle(Color.forestGreen)
+                            }
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity)
+                        }
+
+                        HStack(spacing: 8) {
+                            Image(systemName: "lock.shield.fill")
+                                .foregroundStyle(Color.forestGreen)
+                            Text(localizedAppText("Local account mode: your credentials stay on this device.", "本機帳號模式：你的帳密只會保留在這台裝置。", language: appLanguage))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(24)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .stroke(.white.opacity(0.38), lineWidth: 1)
+                    }
+                    .shadow(color: .black.opacity(0.16), radius: 30, y: 14)
+                    .padding(.horizontal, 18)
+
+                    Text(localizedAppText("A calm place for focused learning.", "為專注學習保留一個安靜的地方。", language: appLanguage))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.58))
+                        .padding(.bottom, 18)
                 }
-                .padding(24)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .stroke(.white.opacity(0.55), lineWidth: 1)
-                }
-                .padding(.horizontal, 18)
             }
+            .scrollIndicators(.hidden)
         }
     }
 
@@ -297,7 +410,12 @@ struct HomeView: View {
 
             AIChatView(accountEmail: accountEmail)
                 .tabItem {
-                    Label(localizedAppText("AI Coach", "AI 教練", language: appLanguage), systemImage: "sparkles")
+                    Label(localizedAppText("AI Assistant", "AI 小幫手", language: appLanguage), systemImage: "sparkles")
+                }
+
+            BoardView(accountEmail: accountEmail)
+                .tabItem {
+                    Label(localizedAppText("Board", "留言板", language: appLanguage), systemImage: "bubble.left.and.bubble.right.fill")
                 }
 
             HistoryView(accountEmail: accountEmail, onSignOut: onSignOut)
@@ -319,6 +437,7 @@ struct DashboardView: View {
     @State private var showingFocusTimer = false
     @State private var showingGoalEditor = false
     @State private var weeklyGoalMinutes: Int
+    @AppStorage("focusTimerLaunchRequest") private var focusTimerLaunchRequest = 0
 
     init(accountEmail: String) {
         self.accountEmail = accountEmail
@@ -443,7 +562,19 @@ struct DashboardView: View {
             .sheet(isPresented: $showingGoalEditor, onDismiss: saveWeeklyGoal) {
                 WeeklyGoalEditorView(goalMinutes: $weeklyGoalMinutes)
             }
+            .task {
+                consumeFocusTimerLaunchRequest()
+            }
+            .onChange(of: focusTimerLaunchRequest) { _, _ in
+                consumeFocusTimerLaunchRequest()
+            }
         }
+    }
+
+    private func consumeFocusTimerLaunchRequest() {
+        guard focusTimerLaunchRequest != 0 else { return }
+        showingFocusTimer = true
+        focusTimerLaunchRequest = 0
     }
 
     private func saveWeeklyGoal() {
@@ -580,6 +711,7 @@ struct FocusTimerView: View {
     @State private var remainingSeconds = 25 * 60
     @State private var isRunning = false
     @State private var timerTask: Task<Void, Never>?
+    @AppStorage("focusTimerRequestedDuration") private var requestedDuration = 0
 
     private var minuteText: String {
         String(format: "%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
@@ -675,10 +807,22 @@ struct FocusTimerView: View {
                     }
                 }
             }
+            .onAppear {
+                applyRequestedDurationIfNeeded()
+            }
             .onDisappear {
                 timerTask?.cancel()
             }
         }
+    }
+
+    private func applyRequestedDurationIfNeeded() {
+        guard requestedDuration > 0 else { return }
+        durationMinutes = min(max(requestedDuration, 1), 600)
+        durationText = String(durationMinutes)
+        remainingSeconds = durationSeconds
+        requestedDuration = 0
+        toggleTimer()
     }
 
     private func toggleTimer() {
@@ -860,7 +1004,7 @@ struct QuickPromptChips: View {
 
 struct AIChatView: View {
     let accountEmail: String
-    private let coachTip = AICoachTip()
+    private let assistantTip = AIAssistantTip()
     @AppStorage("appLanguage") private var appLanguage = "zh-Hant"
     @State private var prompt = ""
     @FocusState private var isPromptFocused: Bool
@@ -868,8 +1012,8 @@ struct AIChatView: View {
         ChatMessage(
             role: .assistant,
             text: localizedAppText(
-                "Hi! I am your AI study coach. Ask me to plan your study or suggest the next step.",
-                "你好！我是你的 AI 學習教練。可以請我規劃學習計畫或提供下一個步驟。",
+                "Hi! I am your AI study assistant. Ask me to plan your study or suggest the next step.",
+                "你好！我是你的 AI 學習小幫手。可以請我規劃學習計畫或提供下一個步驟。",
                 language: UserDefaults.standard.string(forKey: "appLanguage") ?? "zh-Hant"
             )
         )
@@ -908,7 +1052,7 @@ struct AIChatView: View {
                         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
                         .overlay(alignment: .topLeading) {
                             if prompt.isEmpty {
-                                Text(localizedAppText("Ask your AI coach…", "詢問 AI 教練……", language: appLanguage))
+                                Text(localizedAppText("Ask your AI assistant…", "詢問 AI 小幫手……", language: appLanguage))
                                     .foregroundStyle(.secondary)
                                     .padding(.horizontal, 13)
                                     .padding(.vertical, 11)
@@ -929,15 +1073,15 @@ struct AIChatView: View {
                 .background(.regularMaterial)
             }
             .background(Color.forestBackground)
-            .navigationTitle(localizedAppText("AI Coach", "AI 教練", language: appLanguage))
-            .popoverTip(coachTip)
+            .navigationTitle(localizedAppText("AI Assistant", "AI 小幫手", language: appLanguage))
+            .popoverTip(assistantTip)
             .onChange(of: appLanguage) { _, newLanguage in
                 if messages.count == 1, messages[0].role == .assistant {
                     messages[0] = ChatMessage(
                         role: .assistant,
                         text: newLanguage == "en"
-                            ? "Hi! I am your AI study coach. Ask me to plan your study or suggest the next step."
-                            : "你好！我是你的 AI 學習教練。可以請我規劃學習計畫或提供下一個步驟。"
+                            ? "Hi! I am your AI study assistant. Ask me to plan your study or suggest the next step."
+                            : "你好！我是你的 AI 學習小幫手。可以請我規劃學習計畫或提供下一個步驟。"
                     )
                 }
             }
@@ -947,12 +1091,24 @@ struct AIChatView: View {
     private func sendPrompt() {
         let question = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else { return }
+
         messages.append(ChatMessage(role: .user, text: question))
         prompt = ""
         isThinking = true
 
+        let recentConversation = messages
+            .suffix(8)
+            .map { message in
+                let speaker = message.role == .user ? "使用者" : "AI 小幫手"
+                return "\(speaker)：\(message.text)"
+            }
+            .joined(separator: "\n")
+
         Task {
-            let answer = await LocalAIService.reply(to: question, language: appLanguage)
+            let answer = await LocalAIService.reply(
+                to: recentConversation,
+                language: appLanguage
+            )
             messages.append(ChatMessage(role: .assistant, text: answer))
             isThinking = false
         }
@@ -993,45 +1149,76 @@ struct ChatBubble: View {
 }
 
 enum LocalAIService {
-    static func reply(to prompt: String, language: String) async -> String {
+    static func reply(to conversation: String, language: String) async -> String {
 #if canImport(FoundationModels)
         if SystemLanguageModel.default.isAvailable {
             do {
                 let session = LanguageModelSession(instructions: """
-                你是該讀一下書了，一位簡潔且鼓勵學習者的教練。
-                請使用與使用者問題相同的語言回答，並提供實用的下一個步驟或好的計劃。
+                你是「該讀一下書了」中的 AI 小幫手，語氣自然、真誠、有溫度。
+                請根據對話脈絡回答最後一個使用者訊息，不要只套用固定格式。
+                回答可以簡短聊天、提出一個問題、舉例或提供建議；只有在真的有幫助時才使用條列。
+                依照使用者的語氣與問題複雜度調整長度，避免每次都用相同的開場或結尾。
+                請使用與使用者主要使用的語言相同的語言回答。
                 不要聲稱自己是人類，也不要提供醫療、法律或金融建議。
                 """)
-                let response = try await session.respond(to: prompt)
+                let response = try await session.respond(to: conversation)
                 return response.content
             } catch {
-                // Fall through to the deterministic response when the model is unavailable.
+                // Fall through to varied local responses when the model is unavailable.
             }
         }
 #endif
-        return await fallbackReply(to: prompt, language: language)
+        return await fallbackReply(to: conversation, language: language)
     }
 
-    private static func fallbackReply(to prompt: String, language: String) async -> String {
+    private static func fallbackReply(to conversation: String, language: String) async -> String {
         try? await Task.sleep(for: .milliseconds(450))
+
+        let normalized = conversation.lowercased()
+        let responses: [String]
+
         if language == "en" {
-            let normalized = prompt.lowercased()
             if normalized.contains("plan") || normalized.contains("規劃") {
-                return "Try a 25-minute cycle: define the goal for 5 minutes, take focused action for 15 minutes, then write one reflection for the final 5 minutes. Small cycles make progress visible."
+                responses = [
+                    "Let’s keep it manageable: choose one outcome, spend 20–25 minutes on it, then pause and see what still feels unclear.",
+                    "A simple plan could work well here. What would you like to have finished by the end of your next focused session?",
+                    "Start smaller than your first instinct: one clear goal, one short work block, and a quick note about what you learned."
+                ]
+            } else if normalized.contains("swift") || normalized.contains("code") || normalized.contains("程式") {
+                responses = [
+                    "Try reducing it to the smallest example that still shows the problem. That usually makes the next step much easier to see.",
+                    "I’d test one assumption at a time here. Make a tiny change, run it, and compare what actually changed.",
+                    "A good next move is to write down the expected result before running the code. The difference often points straight to the issue."
+                ]
+            } else {
+                responses = [
+                    "That sounds worth exploring. What part feels most important or most unclear right now?",
+                    "You could start with one small, concrete step and use the result to decide where to go next.",
+                    "I’m with you. Tell me a little more about what you’re trying to achieve, and we can shape the next step together."
+                ]
             }
-            if normalized.contains("swift") || normalized.contains("code") || normalized.contains("程式") {
-                return "Start with one specific question, write a minimal example, run it, and note what changed. Ask yourself: what is the smallest compilable version?"
-            }
-            return "Choose one small action you can finish in 10 minutes, then record what you learned. Continuing forward is a skill too."
+        } else if normalized.contains("plan") || normalized.contains("規劃") {
+            responses = [
+                "我們先把目標縮小一點：下一個專注時段只完成一件事，結束後再看看哪裡需要調整。",
+                "可以先從一個簡單計畫開始。你希望下一次專注結束時，具體完成什麼？",
+                "先不要急著安排太多內容，挑一個最重要的目標，完成一小段後再決定下一步。"
+            ]
+        } else if normalized.contains("swift") || normalized.contains("code") || normalized.contains("程式") {
+            responses = [
+                "可以先縮成一個仍然會出現問題的最小範例，通常這樣就比較容易看出下一步。",
+                "我會建議一次只驗證一個假設：先做一個小修改、執行看看，再比較實際發生了什麼。",
+                "先寫下你預期程式應該怎麼運作，再和實際結果比較，差異通常會提示問題在哪裡。"
+            ]
+        } else {
+            responses = [
+                "這個想法值得繼續探索。你現在覺得最重要，或最不確定的部分是哪一個？",
+                "可以先做一個小而具體的動作，再根據結果決定接下來往哪裡走。",
+                "我懂你的方向。再多告訴我一點你想達成的事，我們一起找一個自然的下一步。"
+            ]
         }
-        let normalized = prompt.lowercased()
-        if normalized.contains("plan") || normalized.contains("規劃") {
-            return "試試 25 分鐘循環：5 分鐘定義目標、15 分鐘專注行動，最後 5 分鐘寫下一個心得。小循環能讓進步變得清楚可見。"
-        }
-        if normalized.contains("swift") || normalized.contains("code") || normalized.contains("程式") {
-            return "先提出一個具體問題，寫一個最小範例、執行它，再記錄發生了什麼變化。可以問自己：最小可編譯版本是什麼？"
-        }
-        return "選擇一個能在 10 分鐘內完成的最小行動，然後記錄你學到的事。持續前進本身也是一種能力。"
+
+        let selector = conversation.utf8.reduce(0) { $0 + Int($1) } % responses.count
+        return responses[selector]
     }
 }
 
@@ -1140,5 +1327,5 @@ struct SessionRow: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: StudySession.self, inMemory: true)
+        .modelContainer(for: [StudySession.self, BoardPost.self], inMemory: true)
 }

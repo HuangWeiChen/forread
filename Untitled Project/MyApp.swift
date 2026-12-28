@@ -7,6 +7,6 @@ struct MyApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: StudySession.self)
+        .modelContainer(for: [StudySession.self, BoardPost.self])
     }
 }
